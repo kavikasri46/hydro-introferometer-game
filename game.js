@@ -134,15 +134,16 @@
       ]
     },
     {
-      title: 'Hydra Core',
-      hint: 'Combine constructive and destructive interference to calibrate all three sensors.',
+      title: 'Hydra Core (Final)',
+      hint: 'Final Challenge: Combine constructive and destructive interference within the move budget while navigating dynamic floodgates.',
+      moveBudget: 35,
       inventory: { mirror: 4, splitter: 2, shifter: 1 },
       fixed: [
         { x: 1, y: 3, type: 'emitter', dir: 0 },
         { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
         { x: 9, y: 3, type: 'sensor', mode: 'destructive' },
         { x: 5, y: 5, type: 'sensor', mode: 'constructive' },
-        { x: 7, y: 3, type: 'wall' }
+        { x: 7, y: 3, type: 'floodgate', moving: true, minY: 2, maxY: 4, dirY: 1 }
       ]
     }
   ];
@@ -358,8 +359,8 @@
 
       setTimeout(() => {
         if (currentLevelIdx === LEVELS.length - 1) {
-          winTitle.textContent = 'All Levels Calibrated!';
-          winDesc.textContent = `Exact match! ${refunded} movement steps refunded. You mastered wave interference in the Hydra Interferometer.`;
+          winTitle.textContent = 'Final Victory!';
+          winDesc.textContent = `All targets matched! ${refunded} movement steps refunded. You mastered the Hydra Interferometer!`;
           winNextBtn.textContent = 'Play Again';
         } else {
           winTitle.textContent = `Level ${currentLevelIdx + 1} Complete!`;
