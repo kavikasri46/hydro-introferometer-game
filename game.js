@@ -96,10 +96,10 @@
         { x: 2, y: 2, type: 'floodgate' },
         { x: 4, y: 4, type: 'wall' },
         { x: 5, y: 2, type: 'wall' },
-        { x: 5, y: 4, type: 'floodgate' },
+        { x: 5, y: 4, type: 'floodgate', moving: true, minY: 4, maxY: 5, dirY: 1 },
         { x: 7, y: 2, type: 'wall' },
         { x: 7, y: 4, type: 'wall' },
-        { x: 9, y: 2, type: 'floodgate' }
+        { x: 9, y: 2, type: 'floodgate', moving: true, minY: 2, maxY: 3, dirY: 1 }
       ]
     },
     {
@@ -140,6 +140,7 @@
   let moveSteps = 0;
   let lastPlayerTile = { x: 0, y: 3 };
   let lastShiftTime = 0;
+  let lastGateMoveTime = 0;
 
   // Player character (smooth WASD / Arrow movement)
   const player = {
@@ -837,12 +838,52 @@
     }
   }
 
+  function updateMovingFloodgates(now) {
+    if (!gameStarted || levelWon) return;
+    if (now - lastGateMoveTime < 1400) return;
+    lastGateMoveTime = now;
+
+    let moved = false;
+    const playerGX = Math.floor((player.x - OFFSET_X) / CELL);
+    const playerGY = Math.floor((player.y - OFFSET_Y) / CELL);
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const cell = grid[y][x];
+        if (!cell || cell.type !== 'floodgate' || !cell.moving || cell._movedThisTick) continue;
+
+        let ny = y + cell.dirY;
+        if (ny < cell.minY || ny > cell.maxY) {
+          cell.dirY *= -1;
+          ny = y + cell.dirY;
+        }
+
+        if (ny >= 0 && ny < ROWS && !grid[ny][x] && !(x === playerGX && ny === playerGY)) {
+          grid[ny][x] = { ...cell, y: ny, _movedThisTick: true };
+          grid[y][x] = null;
+          moved = true;
+        }
+      }
+    }
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (grid[y][x] && grid[y][x]._movedThisTick) {
+          delete grid[y][x]._movedThisTick;
+        }
+      }
+    }
+
+    if (moved) recomputeWaves();
+  }
+
   function loop(now) {
     const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
     lastTime = now;
     animTime = now / 1000;
 
     updatePlayer(dt);
+    updateMovingFloodgates(now);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawDeltaAqueduct(animTime);
