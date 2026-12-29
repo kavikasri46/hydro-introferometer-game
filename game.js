@@ -56,7 +56,11 @@
     },
     {
       title: 'Braided Delta Channels',
-      hint: 'Use two Beam Splitters to route waves through multiple braided aqueduct channels and power all three Gold Sensors.',
+      hint: 'Shift or place both Beam Splitters onto the two highlighted targets to route waves through all channels.',
+      clues: [
+        { x: 4, y: 3, label: 'Splitter 1' },
+        { x: 8, y: 3, label: 'Splitter 2' }
+      ],
       inventory: { mirror: 2, splitter: 2, shifter: 0 },
       fixed: [
         { x: 0, y: 3, type: 'emitter', dir: 0 },
@@ -120,6 +124,7 @@
   let lastTime = 0;
   let moveSteps = 0;
   let lastPlayerTile = { x: 0, y: 3 };
+  let lastShiftTime = 0;
 
   // Player character (smooth WASD / Arrow movement)
   const player = {
@@ -451,12 +456,16 @@
     vx = (vx / len) * player.speed * dt;
     vy = (vy / len) * player.speed * dt;
 
-    // Axis-separated movement for smooth wall sliding
+    // Axis-separated movement for smooth wall sliding + shifting movable objects
     if (!collidesWithObstacle(player.x + vx, player.y, player.radius)) {
       player.x += vx;
+    } else if (Math.abs(vx) > 0) {
+      tryShiftObject(Math.sign(vx), 0);
     }
     if (!collidesWithObstacle(player.x, player.y + vy, player.radius)) {
       player.y += vy;
+    } else if (Math.abs(vy) > 0) {
+      tryShiftObject(0, Math.sign(vy));
     }
 
     const gx = Math.floor((player.x - OFFSET_X) / CELL);
@@ -731,30 +740,57 @@
     ctx.restore();
   }
 
+  function tryShiftObject(dx, dy) {
+    const now = performance.now();
+    if (now - lastShiftTime < 220) return;
+
+    const px = Math.floor((player.x - OFFSET_X) / CELL);
+    const py = Math.floor((player.y - OFFSET_Y) / CELL);
+    const tx = px + dx;
+    const ty = py + dy;
+    if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return;
+
+    const obj = grid[ty][tx];
+    if (!obj || obj.fixed) return;
+
+    const nx = tx + dx;
+    const ny = ty + dy;
+    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+    if (grid[ny][nx]) return;
+
+    grid[ny][nx] = { ...obj, x: nx, y: ny };
+    grid[ty][tx] = null;
+    lastShiftTime = now;
+    recomputeWaves();
+  }
+
   function drawClue(t) {
     const lvl = LEVELS[currentLevelIdx];
-    if (!lvl.clue || !gameStarted || levelWon) return;
-    const { x, y, label } = lvl.clue;
-    if (grid[y][x]) return; // Hide clue once player places a component there
+    const clueList = lvl.clues || (lvl.clue ? [lvl.clue] : []);
+    if (clueList.length === 0 || !gameStarted || levelWon) return;
 
-    const cx = OFFSET_X + x * CELL;
-    const cy = OFFSET_Y + y * CELL;
     const pulse = 0.55 + 0.35 * Math.sin(t * 4);
+    for (const { x, y, label } of clueList) {
+      if (grid[y][x]) continue; // Hide clue once a component is placed/shifted there
 
-    ctx.save();
-    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([6, 4]);
-    ctx.fillRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
-    ctx.strokeRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+      const cx = OFFSET_X + x * CELL;
+      const cy = OFFSET_Y + y * CELL;
 
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, cx + CELL / 2, cy - 6);
-    ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.fillRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+      ctx.strokeRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, cx + CELL / 2, cy - 6);
+      ctx.restore();
+    }
   }
 
   function loop(now) {
