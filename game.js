@@ -58,8 +58,8 @@
       title: 'Braided Delta Channels',
       hint: 'Coordinate both Beam Splitters to route the two simultaneous wave patterns (0° & 180°) and cancel ripples at the Violet Null Sensor.',
       clues: [
-        { x: 4, y: 3, label: 'Splitter 1' },
-        { x: 8, y: 3, label: 'Splitter 2' }
+        { x: 4, y: 3, label: 'Splitter 1 (/)' },
+        { x: 8, y: 3, label: 'Splitter 2 (/)' }
       ],
       inventory: { mirror: 2, splitter: 2, shifter: 0 },
       fixed: [
@@ -321,10 +321,10 @@
           winDesc.textContent = `Exact match! ${refunded} movement steps refunded. You mastered wave interference in the Hydra Interferometer.`;
           winNextBtn.textContent = 'Play Again';
         } else {
-          winTitle.textContent = currentLevelIdx === 0 ? 'Level 1 Complete!' : 'Level Complete!';
+          winTitle.textContent = `Level ${currentLevelIdx + 1} Complete!`;
           winDesc.textContent =
-            currentLevelIdx === 0
-              ? `All destructive ripples cancelled! Level 2 is now unlocked. (${refunded} movement steps refunded.)`
+            currentLevelIdx <= 1
+              ? `All destructive ripples cancelled! Level ${currentLevelIdx + 2} is now unlocked. (${refunded} movement steps refunded.)`
               : `Exact match! ${refunded} movement steps refunded. Level ${currentLevelIdx + 2} unlocked.`;
           winNextBtn.textContent = `Unlock & Play Level ${currentLevelIdx + 2}`;
         }
@@ -804,6 +804,14 @@
       ctx.setLineDash([6, 4]);
       ctx.fillRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
       ctx.strokeRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+
+      // Subtle diagonal orientation hint inside the target box
+      ctx.strokeStyle = `rgba(251, 191, 36, ${pulse * 0.6})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + 16, cy + CELL - 16);
+      ctx.lineTo(cx + CELL - 16, cy + 16);
+      ctx.stroke();
 
       ctx.setLineDash([]);
       ctx.fillStyle = '#fbbf24';
