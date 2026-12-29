@@ -102,6 +102,16 @@
   let sensorStates = new Map();
   let levelWon = false;
   let animTime = 0;
+  let lastTime = 0;
+
+  // Player character (smooth WASD / Arrow movement)
+  const player = {
+    x: OFFSET_X + 1.5 * CELL,
+    y: OFFSET_Y + 2.5 * CELL,
+    radius: 13,
+    speed: 190
+  };
+  const keys = new Set();
 
   function initLevel(idx) {
     currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
@@ -119,6 +129,13 @@
     grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
     for (const item of lvl.fixed) {
       grid[item.y][item.x] = { ...item, fixed: true, rot: item.rot || 0 };
+    }
+
+    // Place player on a safe starting tile near the left side
+    player.x = OFFSET_X + 0.5 * CELL;
+    player.y = OFFSET_Y + 3.5 * CELL;
+    if (grid[3][0]) {
+      player.y = OFFSET_Y + 1.5 * CELL;
     }
 
     recomputeWaves();
@@ -319,6 +336,76 @@
       initLevel(currentLevelIdx + 1);
     }
   });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+      keys.add(k);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.key.toLowerCase());
+  });
+
+  function collidesWithObstacle(px, py, r) {
+    // Keep inside aqueduct basin
+    if (
+      px - r < OFFSET_X ||
+      px + r > OFFSET_X + COLS * CELL ||
+      py - r < OFFSET_Y ||
+      py + r > OFFSET_Y + ROWS * CELL
+    ) {
+      return true;
+    }
+
+    // Check nearby grid cells for canal walls and obstacles
+    const minGX = Math.max(0, Math.floor((px - r - OFFSET_X) / CELL));
+    const maxGX = Math.min(COLS - 1, Math.floor((px + r - OFFSET_X) / CELL));
+    const minGY = Math.max(0, Math.floor((py - r - OFFSET_Y) / CELL));
+    const maxGY = Math.min(ROWS - 1, Math.floor((py + r - OFFSET_Y) / CELL));
+
+    for (let gy = minGY; gy <= maxGY; gy++) {
+      for (let gx = minGX; gx <= maxGX; gx++) {
+        const cell = grid[gy][gx];
+        if (!cell) continue;
+        const rx = OFFSET_X + gx * CELL;
+        const ry = OFFSET_Y + gy * CELL;
+        const closestX = Math.max(rx, Math.min(px, rx + CELL));
+        const closestY = Math.max(ry, Math.min(py, ry + CELL));
+        const dx = px - closestX;
+        const dy = py - closestY;
+        if (dx * dx + dy * dy < r * r) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function updatePlayer(dt) {
+    if (!gameStarted || levelWon) return;
+    let vx = 0;
+    let vy = 0;
+    if (keys.has('w') || keys.has('arrowup')) vy -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) vy += 1;
+    if (keys.has('a') || keys.has('arrowleft')) vx -= 1;
+    if (keys.has('d') || keys.has('arrowright')) vx += 1;
+
+    if (vx === 0 && vy === 0) return;
+    const len = Math.hypot(vx, vy);
+    vx = (vx / len) * player.speed * dt;
+    vy = (vy / len) * player.speed * dt;
+
+    // Axis-separated movement for smooth wall sliding
+    if (!collidesWithObstacle(player.x + vx, player.y, player.radius)) {
+      player.x += vx;
+    }
+    if (!collidesWithObstacle(player.x, player.y + vy, player.radius)) {
+      player.y += vy;
+    }
+  }
 
   // Rendering
   function drawDeltaAqueduct(t) {
@@ -528,13 +615,48 @@
     }
   }
 
+  function drawPlayer(t) {
+    if (!gameStarted) return;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Subtle water ripple ring around player
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius + 4 + Math.sin(t * 5) * 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Player body
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner core
+    ctx.fillStyle = '#07111e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function loop(now) {
+    const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
+    lastTime = now;
     animTime = now / 1000;
+
+    updatePlayer(dt);
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawDeltaAqueduct(animTime);
     drawGrid();
     drawBeams(animTime);
     drawComponents(animTime);
+    drawPlayer(animTime);
     requestAnimationFrame(loop);
   }
 
