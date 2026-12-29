@@ -344,9 +344,11 @@
         } else {
           winTitle.textContent = `Level ${currentLevelIdx + 1} Complete!`;
           winDesc.textContent =
-            currentLevelIdx <= 1
-              ? `All destructive ripples cancelled! Level ${currentLevelIdx + 2} is now unlocked. (${refunded} movement steps refunded.)`
-              : `Exact match! ${refunded} movement steps refunded. Level ${currentLevelIdx + 2} unlocked.`;
+            currentLevelIdx === 2
+              ? `All three wave splitters positioned and destructive ripples cancelled! Level 4 is now unlocked. (${refunded} movement steps refunded.)`
+              : currentLevelIdx <= 1
+                ? `All destructive ripples cancelled! Level ${currentLevelIdx + 2} is now unlocked. (${refunded} movement steps refunded.)`
+                : `Exact match! ${refunded} movement steps refunded. Level ${currentLevelIdx + 2} unlocked.`;
           winNextBtn.textContent = `Unlock & Play Level ${currentLevelIdx + 2}`;
         }
         winModal.classList.add('active');
