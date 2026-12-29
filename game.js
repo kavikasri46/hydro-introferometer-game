@@ -39,14 +39,17 @@
 
   const LEVELS = [
     {
-      title: 'First Ripple',
-      hint: 'Place a Mirror and click it to rotate so the wave reaches the Gold Sensor.',
-      inventory: { mirror: 2, splitter: 0, shifter: 0 },
+      title: 'First Ripple (Beginner)',
+      hint: 'Beginner Guide: Select "Beam Splitter" on the right, click an empty canal tile in front of the emitter, and click it to rotate until the wave splits to both Gold Sensors.',
+      inventory: { mirror: 0, splitter: 1, shifter: 0 },
       fixed: [
         { x: 1, y: 3, type: 'emitter', dir: 0 },
-        { x: 7, y: 1, type: 'sensor', mode: 'constructive' },
-        { x: 4, y: 1, type: 'wall' },
-        { x: 4, y: 2, type: 'wall' }
+        { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 9, y: 3, type: 'sensor', mode: 'constructive' },
+        { x: 3, y: 1, type: 'wall' },
+        { x: 3, y: 2, type: 'wall' },
+        { x: 3, y: 4, type: 'wall' },
+        { x: 3, y: 5, type: 'wall' }
       ]
     },
     {
