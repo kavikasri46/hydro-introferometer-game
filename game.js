@@ -518,15 +518,24 @@
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      // Animated wave crests
-      ctx.setLineDash([6, 10]);
-      ctx.lineDashOffset = -t * 45;
+      // Animated travelling water wave crests moving along the channel
+      ctx.setLineDash([8, 12]);
+      ctx.lineDashOffset = -t * 55;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+
+      // Travelling wave pulse dot along the beam direction
+      const pulseT = (t * 1.4) % 1;
+      const px = x1 + (x2 - x1) * pulseT;
+      const py = y1 + (y2 - y1) * pulseT;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -583,6 +592,14 @@
           ctx.lineTo(22, 0);
           ctx.stroke();
         } else if (c.type === 'splitter') {
+          // Animated splitting ripple ring showing wave division
+          const rippleR = 10 + ((t * 18) % 14);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, rippleR, 0, Math.PI * 2);
+          ctx.stroke();
+
           ctx.rotate(c.rot % 2 === 0 ? -Math.PI / 4 : Math.PI / 4);
           ctx.strokeStyle = '#38bdf8';
           ctx.lineWidth = 4;
