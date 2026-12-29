@@ -104,13 +104,33 @@
       ]
     },
     {
-      title: 'Destructive Null',
-      hint: 'Split the wave, shift one path by 180°, and recombine them at the Violet Null Sensor!',
-      inventory: { mirror: 3, splitter: 2, shifter: 1 },
+      title: 'Grand Delta Aqueduct',
+      hint: 'Master the largest braided delta! Coordinate all four Beam Splitters around moving floodgates to cancel destructive ripples.',
+      moveBudget: 32,
+      clues: [
+        { x: 3, y: 3, label: 'Splitter 1 (/)' },
+        { x: 5, y: 3, label: 'Splitter 2 (/)' },
+        { x: 7, y: 1, label: 'Splitter 3 (/)' },
+        { x: 9, y: 3, label: 'Splitter 4 (/)' }
+      ],
+      inventory: { mirror: 2, splitter: 4, shifter: 1 },
       fixed: [
-        { x: 1, y: 3, type: 'emitter', dir: 0 },
-        { x: 8, y: 3, type: 'sensor', mode: 'destructive' },
-        { x: 6, y: 3, type: 'wall' }
+        { x: 0, y: 3, type: 'emitter', dir: 0, phase: 0 },
+        { x: 3, y: 0, type: 'emitter', dir: 1, phase: 1 },
+        { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 9, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 10, y: 3, type: 'sensor', mode: 'destructive' },
+        { x: 5, y: 5, type: 'sensor', mode: 'constructive' },
+        // Largest braided delta with interconnected channels & challenging floodgate locks
+        { x: 2, y: 1, type: 'wall' },
+        { x: 2, y: 2, type: 'floodgate' },
+        { x: 2, y: 4, type: 'wall' },
+        { x: 4, y: 2, type: 'floodgate', moving: true, minY: 1, maxY: 2, dirY: 1 },
+        { x: 4, y: 4, type: 'wall' },
+        { x: 6, y: 2, type: 'wall' },
+        { x: 6, y: 4, type: 'floodgate', moving: true, minY: 4, maxY: 5, dirY: 1 },
+        { x: 8, y: 2, type: 'floodgate' },
+        { x: 8, y: 4, type: 'wall' }
       ]
     },
     {
