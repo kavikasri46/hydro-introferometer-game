@@ -79,6 +79,7 @@
     {
       title: 'Interconnected Delta',
       hint: 'Use all three Beam Splitters across the interconnected narrow channels to route waves and cancel destructive ripples.',
+      moveBudget: 25,
       clues: [
         { x: 3, y: 3, label: 'Splitter 1 (/)' },
         { x: 6, y: 3, label: 'Splitter 2 (/)' },
@@ -184,7 +185,9 @@
       x: Math.floor((player.x - OFFSET_X) / CELL),
       y: Math.floor((player.y - OFFSET_Y) / CELL)
     };
-    if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
+    if (movesLabel) {
+      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+    }
 
     recomputeWaves();
     renderPalette();
@@ -329,7 +332,9 @@
       }
       const refunded = moveSteps;
       moveSteps = 0;
-      if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
+      if (movesLabel) {
+      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+    }
 
       setTimeout(() => {
         if (currentLevelIdx === LEVELS.length - 1) {
@@ -460,6 +465,8 @@
 
   function updatePlayer(dt) {
     if (!gameStarted || levelWon) return;
+    const lvl = LEVELS[currentLevelIdx];
+    if (lvl.moveBudget && moveSteps >= lvl.moveBudget) return;
     let vx = 0;
     let vy = 0;
     if (keys.has('w') || keys.has('arrowup')) vy -= 1;
@@ -489,7 +496,9 @@
     if (gx !== lastPlayerTile.x || gy !== lastPlayerTile.y) {
       lastPlayerTile = { x: gx, y: gy };
       moveSteps++;
-      if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
+      if (movesLabel) {
+      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+    }
     }
   }
 
