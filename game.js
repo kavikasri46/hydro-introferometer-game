@@ -56,17 +56,17 @@
     },
     {
       title: 'Braided Delta Channels',
-      hint: 'Shift or place both Beam Splitters onto the two highlighted targets to route waves through all channels.',
+      hint: 'Coordinate both Beam Splitters to route the two simultaneous wave patterns (0° & 180°) and cancel ripples at the Violet Null Sensor.',
       clues: [
         { x: 4, y: 3, label: 'Splitter 1' },
         { x: 8, y: 3, label: 'Splitter 2' }
       ],
       inventory: { mirror: 2, splitter: 2, shifter: 0 },
       fixed: [
-        { x: 0, y: 3, type: 'emitter', dir: 0 },
-        { x: 4, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 0, y: 3, type: 'emitter', dir: 0, phase: 0 },
+        { x: 4, y: 0, type: 'emitter', dir: 1, phase: 1 },
         { x: 8, y: 1, type: 'sensor', mode: 'constructive' },
-        { x: 10, y: 3, type: 'sensor', mode: 'constructive' },
+        { x: 10, y: 3, type: 'sensor', mode: 'destructive' },
         // Canal walls forming multiple braided water channels
         { x: 2, y: 1, type: 'wall' },
         { x: 2, y: 2, type: 'wall' },
@@ -218,7 +218,7 @@
       for (let x = 0; x < COLS; x++) {
         const cell = grid[y][x];
         if (cell && cell.type === 'emitter') {
-          queue.push({ x, y, dir: cell.dir, phase: 0 });
+          queue.push({ x, y, dir: cell.dir, phase: cell.phase || 0 });
         }
         if (cell && cell.type === 'sensor') {
           sensorStates.set(`${x},${y}`, { phases: [], active: false });
