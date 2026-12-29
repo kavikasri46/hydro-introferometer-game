@@ -321,8 +321,61 @@
   });
 
   // Rendering
+  function drawDeltaAqueduct(t) {
+    // Deep riverbed base
+    ctx.fillStyle = '#061523';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Braided delta water channels flowing across the background
+    const channels = [
+      { y: 95, amp: 18, freq: 0.012, speed: 1.1, width: 28, alpha: 0.28 },
+      { y: 210, amp: 24, freq: 0.009, speed: 0.85, width: 34, alpha: 0.24 },
+      { y: 315, amp: 16, freq: 0.014, speed: 1.3, width: 24, alpha: 0.28 },
+      { y: 425, amp: 22, freq: 0.01, speed: 0.95, width: 30, alpha: 0.22 }
+    ];
+
+    for (const ch of channels) {
+      ctx.save();
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 16) {
+        const y = ch.y + Math.sin(x * ch.freq + t * ch.speed) * ch.amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(14, 165, 233, ${ch.alpha})`;
+      ctx.lineWidth = ch.width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Animated water current highlight inside each narrow channel
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 16) {
+        const y = ch.y + Math.sin(x * ch.freq + t * ch.speed) * ch.amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.setLineDash([14, 22]);
+      ctx.lineDashOffset = -t * 38 * ch.speed;
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle aqueduct basin frame around the playable grid
+    const gw = COLS * CELL;
+    const gh = ROWS * CELL;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 25, 42, 0.72)';
+    ctx.strokeStyle = '#254a6e';
+    ctx.lineWidth = 4;
+    ctx.fillRect(OFFSET_X - 8, OFFSET_Y - 8, gw + 16, gh + 16);
+    ctx.strokeRect(OFFSET_X - 8, OFFSET_Y - 8, gw + 16, gh + 16);
+    ctx.restore();
+  }
+
   function drawGrid() {
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.1)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= COLS; x++) {
       const px = OFFSET_X + x * CELL;
@@ -383,11 +436,20 @@
         ctx.translate(cx, cy);
 
         if (c.type === 'wall') {
-          ctx.fillStyle = '#162c46';
-          ctx.strokeStyle = '#2d527d';
+          // Carved aqueduct canal wall with stone bevel and waterline accent
+          ctx.fillStyle = '#1b3550';
+          ctx.fillRect(-26, -26, 52, 52);
+          ctx.fillStyle = '#26496b';
+          ctx.fillRect(-22, -22, 44, 44);
+          ctx.strokeStyle = '#3b6994';
           ctx.lineWidth = 2;
-          ctx.fillRect(-24, -24, 48, 48);
-          ctx.strokeRect(-24, -24, 48, 48);
+          ctx.strokeRect(-26, -26, 52, 52);
+          // Subtle masonry seam
+          ctx.strokeStyle = 'rgba(7, 17, 30, 0.5)';
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(22, 0);
+          ctx.stroke();
         } else if (c.type === 'emitter') {
           ctx.fillStyle = '#0ea5e9';
           ctx.beginPath();
@@ -469,6 +531,7 @@
   function loop(now) {
     animTime = now / 1000;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawDeltaAqueduct(animTime);
     drawGrid();
     drawBeams(animTime);
     drawComponents(animTime);
