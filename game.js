@@ -77,14 +77,29 @@
       ]
     },
     {
-      title: 'Phase Inversion',
-      hint: 'A Phase Shifter flips wave phase by 180°. Power the sensor through the shifter.',
-      inventory: { mirror: 2, splitter: 0, shifter: 1 },
+      title: 'Interconnected Delta',
+      hint: 'Use all three Beam Splitters across the interconnected narrow channels to route waves and cancel destructive ripples.',
+      clues: [
+        { x: 3, y: 3, label: 'Splitter 1 (/)' },
+        { x: 6, y: 3, label: 'Splitter 2 (/)' },
+        { x: 8, y: 1, label: 'Splitter 3 (/)' }
+      ],
+      inventory: { mirror: 2, splitter: 3, shifter: 1 },
       fixed: [
-        { x: 1, y: 5, type: 'emitter', dir: 0 },
-        { x: 8, y: 2, type: 'sensor', mode: 'constructive' },
-        { x: 5, y: 4, type: 'wall' },
-        { x: 5, y: 5, type: 'wall' }
+        { x: 0, y: 3, type: 'emitter', dir: 0, phase: 0 },
+        { x: 3, y: 0, type: 'emitter', dir: 1, phase: 1 },
+        { x: 6, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 10, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 10, y: 3, type: 'sensor', mode: 'destructive' },
+        // Interconnected narrow channels with canal walls & floodgate locks
+        { x: 2, y: 1, type: 'wall' },
+        { x: 2, y: 2, type: 'floodgate' },
+        { x: 4, y: 4, type: 'wall' },
+        { x: 5, y: 2, type: 'wall' },
+        { x: 5, y: 4, type: 'floodgate' },
+        { x: 7, y: 2, type: 'wall' },
+        { x: 7, y: 4, type: 'wall' },
+        { x: 9, y: 2, type: 'floodgate' }
       ]
     },
     {
