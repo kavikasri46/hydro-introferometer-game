@@ -168,6 +168,62 @@
   let score = 0;
   let animTime = 0;
   let lastTime = 0;
+
+  // Lightweight Web Audio API sound effects
+  let audioCtx = null;
+  function playSound(type) {
+    try {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'place') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'shift') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'win') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        osc.frequency.setValueAtTime(783.99, now + 0.2);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      } else if (type === 'gameover') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.3);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+    } catch (_) {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  }
   let moveSteps = 0;
   let lastPlayerTile = { x: 0, y: 3 };
   let lastShiftTime = 0;
@@ -368,6 +424,7 @@
 
     if (sensorCount > 0 && allSatisfied && !levelWon && gameStarted) {
       levelWon = true;
+      playSound('win');
       if (currentLevelIdx + 1 < LEVELS.length) {
         unlockedLevel = Math.max(unlockedLevel, currentLevelIdx + 1);
       }
@@ -412,6 +469,7 @@
     if (existing) {
       if (!existing.fixed) {
         existing.rot = (existing.rot + 1) % 2;
+        playSound('place');
         recomputeWaves();
       }
       return;
@@ -423,6 +481,7 @@
       if (inventory[selectedTool] === 0) {
         selectedTool = Object.keys(inventory).find(k => inventory[k] > 0) || selectedTool;
       }
+      playSound('place');
       recomputeWaves();
       renderPalette();
     }
@@ -869,6 +928,7 @@
     grid[ny][nx] = { ...obj, x: nx, y: ny };
     grid[ty][tx] = null;
     lastShiftTime = now;
+    playSound('shift');
     recomputeWaves();
   }
 
