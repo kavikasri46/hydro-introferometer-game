@@ -100,6 +100,7 @@
   ];
 
   let currentLevelIdx = 0;
+  let unlockedLevel = 0;
   let gameStarted = false;
   let grid = [];
   let inventory = {};
@@ -122,9 +123,13 @@
   const keys = new Set();
 
   function initLevel(idx) {
-    currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    currentLevelIdx = Math.max(0, Math.min(unlockedLevel, Math.min(LEVELS.length - 1, idx)));
     const lvl = LEVELS[currentLevelIdx];
     levelLabel.textContent = `Level ${currentLevelIdx + 1} / ${LEVELS.length}`;
+    if (nextLevelBtn) {
+      nextLevelBtn.disabled = currentLevelIdx >= unlockedLevel || currentLevelIdx >= LEVELS.length - 1;
+      nextLevelBtn.style.opacity = nextLevelBtn.disabled ? '0.45' : '1';
+    }
     levelTitle.textContent = lvl.title;
     physicsHint.textContent = lvl.hint;
     inventory = { ...lvl.inventory };
@@ -290,6 +295,9 @@
 
     if (sensorCount > 0 && allSatisfied && !levelWon && gameStarted) {
       levelWon = true;
+      if (currentLevelIdx + 1 < LEVELS.length) {
+        unlockedLevel = Math.max(unlockedLevel, currentLevelIdx + 1);
+      }
       const refunded = moveSteps;
       moveSteps = 0;
       if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
@@ -300,9 +308,12 @@
           winDesc.textContent = `Exact match! ${refunded} movement steps refunded. You mastered wave interference in the Hydra Interferometer.`;
           winNextBtn.textContent = 'Play Again';
         } else {
-          winTitle.textContent = 'Level Complete!';
-          winDesc.textContent = `Exact match! ${refunded} movement steps refunded. All hydro-sensors are resonating at target amplitude.`;
-          winNextBtn.textContent = 'Next Level';
+          winTitle.textContent = currentLevelIdx === 0 ? 'Level 1 Complete!' : 'Level Complete!';
+          winDesc.textContent =
+            currentLevelIdx === 0
+              ? `All destructive ripples cancelled! Level 2 is now unlocked. (${refunded} movement steps refunded.)`
+              : `Exact match! ${refunded} movement steps refunded. Level ${currentLevelIdx + 2} unlocked.`;
+          winNextBtn.textContent = `Unlock & Play Level ${currentLevelIdx + 2}`;
         }
         winModal.classList.add('active');
       }, 350);
