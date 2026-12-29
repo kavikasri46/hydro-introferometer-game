@@ -40,7 +40,8 @@
   const LEVELS = [
     {
       title: 'First Ripple (Beginner)',
-      hint: 'Beginner Guide: Select "Beam Splitter" on the right, click an empty canal tile in front of the emitter, and click it to rotate until the wave splits to both Gold Sensors.',
+      hint: 'Beginner Guide: Select "Beam Splitter" on the right, click the highlighted tile, and click it to rotate until the wave splits to both Gold Sensors.',
+      clue: { x: 5, y: 3, label: 'Place Splitter' },
       inventory: { mirror: 0, splitter: 1, shifter: 0 },
       fixed: [
         { x: 1, y: 3, type: 'emitter', dir: 0 },
@@ -690,6 +691,32 @@
     ctx.restore();
   }
 
+  function drawClue(t) {
+    const lvl = LEVELS[currentLevelIdx];
+    if (!lvl.clue || !gameStarted || levelWon) return;
+    const { x, y, label } = lvl.clue;
+    if (grid[y][x]) return; // Hide clue once player places a component there
+
+    const cx = OFFSET_X + x * CELL;
+    const cy = OFFSET_Y + y * CELL;
+    const pulse = 0.55 + 0.35 * Math.sin(t * 4);
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.fillRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+    ctx.strokeRect(cx + 4, cy + 4, CELL - 8, CELL - 8);
+
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx + CELL / 2, cy - 6);
+    ctx.restore();
+  }
+
   function loop(now) {
     const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
     lastTime = now;
@@ -700,6 +727,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawDeltaAqueduct(animTime);
     drawGrid();
+    drawClue(animTime);
     drawBeams(animTime);
     drawComponents(animTime);
     drawPlayer(animTime);
