@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydra Interferometer — Wave Interference Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay active">
+      <div class="start-card">
+        <div class="badge">2D WAVE PHYSICS PUZZLE</div>
+        <h1>HYDRA<br /><span>INTERFEROMETER</span></h1>
+        <p class="subtitle">
+          Guide coherent hydro-waves through mirrors, beam splitters, and phase shifters.
+          Master <strong>constructive</strong> and <strong>destructive</strong> interference to calibrate every sensor.
+        </p>
+        <div class="legend-preview">
+          <div class="legend-item"><span class="dot cyan"></span> In-Phase Wave (0°)</div>
+          <div class="legend-item"><span class="dot magenta"></span> Phase-Shifted (180°)</div>
+          <div class="legend-item"><span class="dot gold"></span> Constructive Target</div>
+          <div class="legend-item"><span class="dot violet"></span> Destructive Null Target</div>
+        </div>
+        <button id="play-btn" class="primary-btn">PLAY</button>
+      </div>
+    </div>
+
+    <!-- Main Game UI -->
+    <header id="hud">
+      <div class="hud-left">
+        <span class="brand">HYDRA INTERFEROMETER</span>
+        <span id="level-label" class="pill">Level 1 / 5</span>
+        <span id="level-title" class="level-title">First Ripple</span>
+      </div>
+      <div class="hud-center">
+        <span id="physics-hint" class="hint-text">Place or rotate components to guide the wave to all sensors.</span>
+      </div>
+      <div class="hud-right">
+        <button id="prev-level-btn" class="icon-btn" title="Previous Level">◀</button>
+        <button id="next-level-btn" class="icon-btn" title="Next Level">▶</button>
+        <button id="reset-btn" class="secondary-btn">Reset</button>
+      </div>
+    </header>
+
+    <main id="game-area">
+      <canvas id="game-canvas" width="760" height="520"></canvas>
+
+      <aside id="sidebar">
+        <h2>Components</h2>
+        <p class="controls-help">
+          Select a tool, click grid to place.<br />
+          Click placed item to rotate.<br />
+          Right-click to remove.
+        </p>
+        <div id="palette"></div>
+
+        <div class="physics-box">
+          <h3>Wave Physics</h3>
+          <p id="physics-info">
+            <strong>Constructive:</strong> Waves in phase (0° + 0°) amplify.<br />
+            <strong>Destructive:</strong> Waves out of phase (0° + 180°) cancel out!
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Level Complete Modal -->
+    <div id="win-modal" class="overlay">
+      <div class="win-card">
+        <div class="badge">INTERFERENCE CALIBRATED</div>
+        <h2 id="win-title">Level Complete!</h2>
+        <p id="win-desc">All hydro-sensors are resonating at target amplitude.</p>
+        <div class="win-actions">
+          <button id="win-next-btn" class="primary-btn">Next Level</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #07111e;
+  --panel: #0d1c2e;
+  --panel-border: #1c3554;
+  --text: #e6f2ff;
+  --muted: #8aa4c2;
+  --cyan: #22d3ee;
+  --magenta: #f472b6;
+  --gold: #fbbf24;
+  --violet: #a78bfa;
+  --accent: #06b6d4;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 50% 20%, #0e243d 0%, var(--bg) 70%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  max-width: 1060px;
+  padding: 16px;
+  position: relative;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 13, 24, 0.86);
+  backdrop-filter: blur(8px);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+}
+
+.overlay.active {
+  display: flex;
+}
+
+.start-card,
+.win-card {
+  background: linear-gradient(160deg, #0f233a 0%, #091524 100%);
+  border: 1px solid #23466e;
+  border-radius: 16px;
+  padding: 36px 42px;
+  max-width: 540px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 40px rgba(34, 211, 238, 0.12);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.start-card h1 {
+  font-size: 40px;
+  line-height: 1.08;
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+}
+
+.start-card h1 span {
+  color: var(--cyan);
+  font-size: 28px;
+  letter-spacing: 0.08em;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  margin-bottom: 22px;
+}
+
+.legend-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: rgba(7, 17, 30, 0.65);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 26px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.dot.magenta { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); }
+.dot.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.dot.violet { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+
+.primary-btn {
+  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 42px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(6, 182, 212, 0.5);
+}
+
+.secondary-btn,
+.icon-btn {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.secondary-btn:hover,
+.icon-btn:hover {
+  border-color: var(--cyan);
+  background: #122740;
+}
+
+/* HUD */
+#hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+
+.pill {
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.level-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.hint-text {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Main Game Area */
+#game-area {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+
+#game-canvas {
+  background: #060f1a;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+#sidebar {
+  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#sidebar h2 {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+}
+
+.controls-help {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+#palette {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.palette-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #091524;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.palette-item:hover {
+  border-color: #386694;
+}
+
+.palette-item.selected {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.palette-item.empty {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.palette-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.palette-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.physics-box {
+  margin-top: auto;
+  background: #091524;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.physics-box h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.physics-box p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.win-card h2 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.win-card p {
+  color: var(--muted);
+  margin-bottom: 22px;
+  font-size: 14px;
+}

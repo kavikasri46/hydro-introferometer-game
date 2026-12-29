@@ -1,0 +1,480 @@
+(() => {
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const startScreen = document.getElementById('start-screen');
+  const playBtn = document.getElementById('play-btn');
+  const winModal = document.getElementById('win-modal');
+  const winTitle = document.getElementById('win-title');
+  const winDesc = document.getElementById('win-desc');
+  const winNextBtn = document.getElementById('win-next-btn');
+  const levelLabel = document.getElementById('level-label');
+  const levelTitle = document.getElementById('level-title');
+  const physicsHint = document.getElementById('physics-hint');
+  const paletteEl = document.getElementById('palette');
+  const resetBtn = document.getElementById('reset-btn');
+  const prevLevelBtn = document.getElementById('prev-level-btn');
+  const nextLevelBtn = document.getElementById('next-level-btn');
+
+  // Grid configuration
+  const COLS = 11;
+  const ROWS = 7;
+  const CELL = 64;
+  const OFFSET_X = (canvas.width - COLS * CELL) / 2;
+  const OFFSET_Y = (canvas.height - ROWS * CELL) / 2;
+
+  // Directions: 0=Right, 1=Down, 2=Left, 3=Up
+  const DX = [1, 0, -1, 0];
+  const DY = [0, 1, 0, -1];
+
+  // Component types
+  // 'emitter': fixed, emits wave in dir
+  // 'mirror': '/' (rot 0: R<->U, D<->L) or '\' (rot 1: R<->D, U<->L)
+  // 'splitter': 50/50 beam splitter, '/' (rot 0) or '\' (rot 1)
+  // 'shifter': phase shifter (+180 deg / PI)
+  // 'sensor': target ('constructive' or 'destructive')
+  // 'wall': blocks waves
+
+  const LEVELS = [
+    {
+      title: 'First Ripple',
+      hint: 'Place a Mirror and click it to rotate so the wave reaches the Gold Sensor.',
+      inventory: { mirror: 2, splitter: 0, shifter: 0 },
+      fixed: [
+        { x: 1, y: 3, type: 'emitter', dir: 0 },
+        { x: 7, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 4, y: 1, type: 'wall' },
+        { x: 4, y: 2, type: 'wall' }
+      ]
+    },
+    {
+      title: 'Split & Conquer',
+      hint: 'Use a Beam Splitter to divide the hydro-wave and power both sensors.',
+      inventory: { mirror: 2, splitter: 1, shifter: 0 },
+      fixed: [
+        { x: 1, y: 3, type: 'emitter', dir: 0 },
+        { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 9, y: 3, type: 'sensor', mode: 'constructive' }
+      ]
+    },
+    {
+      title: 'Phase Inversion',
+      hint: 'A Phase Shifter flips wave phase by 180°. Power the sensor through the shifter.',
+      inventory: { mirror: 2, splitter: 0, shifter: 1 },
+      fixed: [
+        { x: 1, y: 5, type: 'emitter', dir: 0 },
+        { x: 8, y: 2, type: 'sensor', mode: 'constructive' },
+        { x: 5, y: 4, type: 'wall' },
+        { x: 5, y: 5, type: 'wall' }
+      ]
+    },
+    {
+      title: 'Destructive Null',
+      hint: 'Split the wave, shift one path by 180°, and recombine them at the Violet Null Sensor!',
+      inventory: { mirror: 3, splitter: 2, shifter: 1 },
+      fixed: [
+        { x: 1, y: 3, type: 'emitter', dir: 0 },
+        { x: 8, y: 3, type: 'sensor', mode: 'destructive' },
+        { x: 6, y: 3, type: 'wall' }
+      ]
+    },
+    {
+      title: 'Hydra Core',
+      hint: 'Combine constructive and destructive interference to calibrate all three sensors.',
+      inventory: { mirror: 4, splitter: 2, shifter: 1 },
+      fixed: [
+        { x: 1, y: 3, type: 'emitter', dir: 0 },
+        { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 9, y: 3, type: 'sensor', mode: 'destructive' },
+        { x: 5, y: 5, type: 'sensor', mode: 'constructive' },
+        { x: 7, y: 3, type: 'wall' }
+      ]
+    }
+  ];
+
+  let currentLevelIdx = 0;
+  let gameStarted = false;
+  let grid = [];
+  let inventory = {};
+  let selectedTool = 'mirror';
+  let beams = [];
+  let sensorStates = new Map();
+  let levelWon = false;
+  let animTime = 0;
+
+  function initLevel(idx) {
+    currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    const lvl = LEVELS[currentLevelIdx];
+    levelLabel.textContent = `Level ${currentLevelIdx + 1} / ${LEVELS.length}`;
+    levelTitle.textContent = lvl.title;
+    physicsHint.textContent = lvl.hint;
+    inventory = { ...lvl.inventory };
+    levelWon = false;
+    winModal.classList.remove('active');
+
+    // Pick first available tool
+    selectedTool = Object.keys(inventory).find(k => inventory[k] > 0) || 'mirror';
+
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    for (const item of lvl.fixed) {
+      grid[item.y][item.x] = { ...item, fixed: true, rot: item.rot || 0 };
+    }
+
+    recomputeWaves();
+    renderPalette();
+  }
+
+  function renderPalette() {
+    const labels = {
+      mirror: 'Mirror (90°)',
+      splitter: 'Beam Splitter',
+      shifter: 'Phase Shifter (π)'
+    };
+    paletteEl.innerHTML = '';
+    for (const key of ['mirror', 'splitter', 'shifter']) {
+      const count = inventory[key] || 0;
+      const div = document.createElement('div');
+      div.className = `palette-item ${selectedTool === key ? 'selected' : ''} ${count === 0 ? 'empty' : ''}`;
+      div.innerHTML = `<span class="palette-name">${labels[key]}</span><span class="palette-count">${count}</span>`;
+      div.addEventListener('click', () => {
+        if (count > 0) {
+          selectedTool = key;
+          renderPalette();
+        }
+      });
+      paletteEl.appendChild(div);
+    }
+  }
+
+  function reflectDir(dir, rot) {
+    // rot 0: '/' mirror -> R(0)<->U(3), D(1)<->L(2)
+    // rot 1: '\' mirror -> R(0)<->D(1), U(3)<->L(2)
+    if (rot % 2 === 0) {
+      return [3, 2, 1, 0][dir];
+    } else {
+      return [1, 0, 3, 2][dir];
+    }
+  }
+
+  function recomputeWaves() {
+    beams = [];
+    sensorStates = new Map();
+
+    // Queue of wave rays: { x, y, dir, phase } (phase: 0 or 1 for PI)
+    const queue = [];
+    const visited = new Set();
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const cell = grid[y][x];
+        if (cell && cell.type === 'emitter') {
+          queue.push({ x, y, dir: cell.dir, phase: 0 });
+        }
+        if (cell && cell.type === 'sensor') {
+          sensorStates.set(`${x},${y}`, { phases: [], active: false });
+        }
+      }
+    }
+
+    let steps = 0;
+    while (queue.length > 0 && steps < 300) {
+      steps++;
+      const ray = queue.shift();
+      const stateKey = `${ray.x},${ray.y},${ray.dir},${ray.phase}`;
+      if (visited.has(stateKey)) continue;
+      visited.add(stateKey);
+
+      const nx = ray.x + DX[ray.dir];
+      const ny = ray.y + DY[ray.dir];
+
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) {
+        beams.push({ x1: ray.x, y1: ray.y, x2: nx, y2: ny, dir: ray.dir, phase: ray.phase });
+        continue;
+      }
+
+      beams.push({ x1: ray.x, y1: ray.y, x2: nx, y2: ny, dir: ray.dir, phase: ray.phase });
+      const target = grid[ny][nx];
+
+      if (!target) {
+        queue.push({ x: nx, y: ny, dir: ray.dir, phase: ray.phase });
+      } else if (target.type === 'wall' || target.type === 'emitter') {
+        // Absorbed
+      } else if (target.type === 'sensor') {
+        const s = sensorStates.get(`${nx},${ny}`);
+        if (s) s.phases.push(ray.phase);
+      } else if (target.type === 'mirror') {
+        const ndir = reflectDir(ray.dir, target.rot);
+        queue.push({ x: nx, y: ny, dir: ndir, phase: ray.phase });
+      } else if (target.type === 'splitter') {
+        // Transmitted + Reflected
+        queue.push({ x: nx, y: ny, dir: ray.dir, phase: ray.phase });
+        const ndir = reflectDir(ray.dir, target.rot);
+        queue.push({ x: nx, y: ny, dir: ndir, phase: ray.phase });
+      } else if (target.type === 'shifter') {
+        queue.push({ x: nx, y: ny, dir: ray.dir, phase: (ray.phase + 1) % 2 });
+      }
+    }
+
+    // Evaluate sensors
+    let allSatisfied = true;
+    let sensorCount = 0;
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const cell = grid[y][x];
+        if (cell && cell.type === 'sensor') {
+          sensorCount++;
+          const s = sensorStates.get(`${x},${y}`);
+          const count0 = s.phases.filter(p => p === 0).length;
+          const count1 = s.phases.filter(p => p === 1).length;
+          const netAmp = Math.abs(count0 - count1);
+
+          if (cell.mode === 'constructive') {
+            s.active = netAmp >= 1 && s.phases.length >= 1;
+          } else {
+            // Destructive null: requires at least 2 waves cancelling out (netAmp === 0)
+            s.active = s.phases.length >= 2 && netAmp === 0;
+          }
+          if (!s.active) allSatisfied = false;
+        }
+      }
+    }
+
+    if (sensorCount > 0 && allSatisfied && !levelWon && gameStarted) {
+      levelWon = true;
+      setTimeout(() => {
+        if (currentLevelIdx === LEVELS.length - 1) {
+          winTitle.textContent = 'All Levels Calibrated!';
+          winDesc.textContent = 'You mastered constructive and destructive wave interference in the Hydra Interferometer.';
+          winNextBtn.textContent = 'Play Again';
+        } else {
+          winTitle.textContent = 'Level Complete!';
+          winDesc.textContent = 'All hydro-sensors are resonating at target amplitude.';
+          winNextBtn.textContent = 'Next Level';
+        }
+        winModal.classList.add('active');
+      }, 350);
+    }
+  }
+
+  // Input handling
+  canvas.addEventListener('click', (e) => {
+    if (!gameStarted || levelWon) return;
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.floor((e.clientX - rect.left - OFFSET_X) / CELL);
+    const gy = Math.floor((e.clientY - rect.top - OFFSET_Y) / CELL);
+    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+
+    const existing = grid[gy][gx];
+    if (existing) {
+      if (!existing.fixed) {
+        existing.rot = (existing.rot + 1) % 2;
+        recomputeWaves();
+      }
+      return;
+    }
+
+    if (inventory[selectedTool] > 0) {
+      grid[gy][gx] = { x: gx, y: gy, type: selectedTool, rot: 0, fixed: false };
+      inventory[selectedTool]--;
+      if (inventory[selectedTool] === 0) {
+        selectedTool = Object.keys(inventory).find(k => inventory[k] > 0) || selectedTool;
+      }
+      recomputeWaves();
+      renderPalette();
+    }
+  });
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!gameStarted || levelWon) return;
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.floor((e.clientX - rect.left - OFFSET_X) / CELL);
+    const gy = Math.floor((e.clientY - rect.top - OFFSET_Y) / CELL);
+    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+
+    const existing = grid[gy][gx];
+    if (existing && !existing.fixed) {
+      inventory[existing.type] = (inventory[existing.type] || 0) + 1;
+      grid[gy][gx] = null;
+      recomputeWaves();
+      renderPalette();
+    }
+  });
+
+  playBtn.addEventListener('click', () => {
+    startScreen.classList.remove('active');
+    gameStarted = true;
+    initLevel(0);
+  });
+
+  resetBtn.addEventListener('click', () => initLevel(currentLevelIdx));
+  prevLevelBtn.addEventListener('click', () => initLevel(currentLevelIdx - 1));
+  nextLevelBtn.addEventListener('click', () => initLevel(currentLevelIdx + 1));
+  winNextBtn.addEventListener('click', () => {
+    if (currentLevelIdx === LEVELS.length - 1) {
+      initLevel(0);
+    } else {
+      initLevel(currentLevelIdx + 1);
+    }
+  });
+
+  // Rendering
+  function drawGrid() {
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= COLS; x++) {
+      const px = OFFSET_X + x * CELL;
+      ctx.beginPath();
+      ctx.moveTo(px, OFFSET_Y);
+      ctx.lineTo(px, OFFSET_Y + ROWS * CELL);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= ROWS; y++) {
+      const py = OFFSET_Y + y * CELL;
+      ctx.beginPath();
+      ctx.moveTo(OFFSET_X, py);
+      ctx.lineTo(OFFSET_X + COLS * CELL, py);
+      ctx.stroke();
+    }
+  }
+
+  function drawBeams(t) {
+    for (const b of beams) {
+      const x1 = OFFSET_X + (b.x1 + 0.5) * CELL;
+      const y1 = OFFSET_Y + (b.y1 + 0.5) * CELL;
+      const x2 = OFFSET_X + (b.x2 + 0.5) * CELL;
+      const y2 = OFFSET_Y + (b.y2 + 0.5) * CELL;
+
+      const color = b.phase === 0 ? '#22d3ee' : '#f472b6';
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Animated wave crests
+      ctx.setLineDash([6, 10]);
+      ctx.lineDashOffset = -t * 45;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawComponents(t) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const c = grid[y][x];
+        if (!c) continue;
+        const cx = OFFSET_X + (x + 0.5) * CELL;
+        const cy = OFFSET_Y + (y + 0.5) * CELL;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        if (c.type === 'wall') {
+          ctx.fillStyle = '#162c46';
+          ctx.strokeStyle = '#2d527d';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-24, -24, 48, 48);
+          ctx.strokeRect(-24, -24, 48, 48);
+        } else if (c.type === 'emitter') {
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Direction arrow
+          ctx.rotate((c.dir * Math.PI) / 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(-4, -7);
+          ctx.lineTo(-4, 7);
+          ctx.closePath();
+          ctx.fill();
+        } else if (c.type === 'mirror') {
+          ctx.rotate(c.rot % 2 === 0 ? -Math.PI / 4 : Math.PI / 4);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(22, 0);
+          ctx.stroke();
+        } else if (c.type === 'splitter') {
+          ctx.rotate(c.rot % 2 === 0 ? -Math.PI / 4 : Math.PI / 4);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(22, 0);
+          ctx.stroke();
+        } else if (c.type === 'shifter') {
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.2)';
+          ctx.strokeStyle = '#f472b6';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f472b6';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('π', 0, 1);
+        } else if (c.type === 'sensor') {
+          const s = sensorStates.get(`${x},${y}`);
+          const active = s && s.active;
+          const baseColor = c.mode === 'constructive' ? '#fbbf24' : '#a78bfa';
+
+          ctx.strokeStyle = baseColor;
+          ctx.lineWidth = 3;
+          if (active) {
+            ctx.shadowColor = baseColor;
+            ctx.shadowBlur = 16 + Math.sin(t * 6) * 4;
+            ctx.fillStyle = baseColor;
+          } else {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = active ? '#07111e' : baseColor;
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.mode === 'constructive' ? '+' : '0', 0, 1);
+        }
+
+        ctx.restore();
+      }
+    }
+  }
+
+  function loop(now) {
+    animTime = now / 1000;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    drawBeams(animTime);
+    drawComponents(animTime);
+    requestAnimationFrame(loop);
+  }
+
+  initLevel(0);
+  requestAnimationFrame(loop);
+})();
