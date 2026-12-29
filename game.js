@@ -9,13 +9,20 @@
   const winTitle = document.getElementById('win-title');
   const winDesc = document.getElementById('win-desc');
   const winNextBtn = document.getElementById('win-next-btn');
+  const winMenuBtn = document.getElementById('win-menu-btn');
+  const gameOverModal = document.getElementById('gameover-modal');
+  const gameOverRetryBtn = document.getElementById('gameover-retry-btn');
+  const gameOverMenuBtn = document.getElementById('gameover-menu-btn');
   const levelLabel = document.getElementById('level-label');
+  const scoreLabel = document.getElementById('score-label');
   const movesLabel = document.getElementById('moves-label');
+  const progressLabel = document.getElementById('progress-label');
   const levelTitle = document.getElementById('level-title');
   const physicsHint = document.getElementById('physics-hint');
   const physicsInfo = document.getElementById('physics-info');
   const paletteEl = document.getElementById('palette');
   const resetBtn = document.getElementById('reset-btn');
+  const menuBtn = document.getElementById('menu-btn');
   const prevLevelBtn = document.getElementById('prev-level-btn');
   const nextLevelBtn = document.getElementById('next-level-btn');
 
@@ -157,6 +164,8 @@
   let beams = [];
   let sensorStates = new Map();
   let levelWon = false;
+  let gameOver = false;
+  let score = 0;
   let animTime = 0;
   let lastTime = 0;
   let moveSteps = 0;
@@ -185,7 +194,9 @@
     physicsHint.textContent = lvl.hint;
     inventory = { ...lvl.inventory };
     levelWon = false;
+    gameOver = false;
     winModal.classList.remove('active');
+    if (gameOverModal) gameOverModal.classList.remove('active');
 
     // Pick first available tool
     selectedTool = Object.keys(inventory).find(k => inventory[k] > 0) || 'mirror';
@@ -207,8 +218,11 @@
       y: Math.floor((player.y - OFFSET_Y) / CELL)
     };
     if (movesLabel) {
-      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+      movesLabel.textContent = lvl.moveBudget
+        ? `Moves: ${Math.max(0, lvl.moveBudget - moveSteps)} left`
+        : `Moves: ${moveSteps}`;
     }
+    if (scoreLabel) scoreLabel.textContent = `Score: ${score}`;
 
     recomputeWaves();
     renderPalette();
@@ -308,6 +322,7 @@
     // Evaluate sensors
     let allSatisfied = true;
     let sensorCount = 0;
+    let activeSensors = 0;
     let hasDestructive = false;
 
     for (let y = 0; y < ROWS; y++) {
@@ -327,9 +342,14 @@
             // Destructive null: requires at least 2 waves cancelling out (netAmp === 0)
             s.active = s.phases.length >= 2 && netAmp === 0;
           }
-          if (!s.active) allSatisfied = false;
+          if (s.active) activeSensors++;
+          else allSatisfied = false;
         }
       }
+    }
+
+    if (progressLabel) {
+      progressLabel.textContent = `Sensors: ${activeSensors} / ${sensorCount}`;
     }
 
     if (physicsInfo) {
@@ -354,8 +374,11 @@
       const refunded = moveSteps;
       moveSteps = 0;
       if (movesLabel) {
-      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+      movesLabel.textContent = lvl.moveBudget
+        ? `Moves: ${Math.max(0, lvl.moveBudget - moveSteps)} left`
+        : `Moves: ${moveSteps}`;
     }
+    if (scoreLabel) scoreLabel.textContent = `Score: ${score}`;
 
       setTimeout(() => {
         if (currentLevelIdx === LEVELS.length - 1) {
@@ -433,11 +456,24 @@
   nextLevelBtn.addEventListener('click', () => initLevel(currentLevelIdx + 1));
   winNextBtn.addEventListener('click', () => {
     if (currentLevelIdx === LEVELS.length - 1) {
+      score = 0;
       initLevel(0);
     } else {
       initLevel(currentLevelIdx + 1);
     }
   });
+
+  function goToMainMenu() {
+    gameStarted = false;
+    winModal.classList.remove('active');
+    if (gameOverModal) gameOverModal.classList.remove('active');
+    startScreen.classList.add('active');
+  }
+
+  if (menuBtn) menuBtn.addEventListener('click', goToMainMenu);
+  if (winMenuBtn) winMenuBtn.addEventListener('click', goToMainMenu);
+  if (gameOverMenuBtn) gameOverMenuBtn.addEventListener('click', goToMainMenu);
+  if (gameOverRetryBtn) gameOverRetryBtn.addEventListener('click', () => initLevel(currentLevelIdx));
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
@@ -487,7 +523,7 @@
   }
 
   function updatePlayer(dt) {
-    if (!gameStarted || levelWon) return;
+    if (!gameStarted || levelWon || gameOver) return;
     const lvl = LEVELS[currentLevelIdx];
     if (lvl.moveBudget && moveSteps >= lvl.moveBudget) return;
     let vx = 0;
@@ -520,8 +556,11 @@
       lastPlayerTile = { x: gx, y: gy };
       moveSteps++;
       if (movesLabel) {
-      movesLabel.textContent = lvl.moveBudget ? `Moves: ${moveSteps} / ${lvl.moveBudget}` : `Moves: ${moveSteps}`;
+      movesLabel.textContent = lvl.moveBudget
+        ? `Moves: ${Math.max(0, lvl.moveBudget - moveSteps)} left`
+        : `Moves: ${moveSteps}`;
     }
+    if (scoreLabel) scoreLabel.textContent = `Score: ${score}`;
     }
   }
 

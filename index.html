@@ -32,7 +32,9 @@
       <div class="hud-left">
         <span class="brand">HYDRA INTERFEROMETER</span>
         <span id="level-label" class="pill">Level 1 / 5</span>
+        <span id="score-label" class="pill">Score: 0</span>
         <span id="moves-label" class="pill">Moves: 0</span>
+        <span id="progress-label" class="pill">Sensors: 0 / 2</span>
         <span id="level-title" class="level-title">First Ripple</span>
       </div>
       <div class="hud-center">
@@ -41,7 +43,8 @@
       <div class="hud-right">
         <button id="prev-level-btn" class="icon-btn" title="Previous Level">◀</button>
         <button id="next-level-btn" class="icon-btn" title="Next Level">▶</button>
-        <button id="reset-btn" class="secondary-btn">Reset</button>
+        <button id="reset-btn" class="secondary-btn">Restart</button>
+        <button id="menu-btn" class="secondary-btn">Main Menu</button>
       </div>
     </header>
 
@@ -67,7 +70,7 @@
       </aside>
     </main>
 
-    <!-- Level Complete Modal -->
+    <!-- Level Complete / Win Modal -->
     <div id="win-modal" class="overlay">
       <div class="win-card">
         <div class="badge">INTERFERENCE CALIBRATED</div>
@@ -75,6 +78,20 @@
         <p id="win-desc">All hydro-sensors are resonating at target amplitude.</p>
         <div class="win-actions">
           <button id="win-next-btn" class="primary-btn">Next Level</button>
+          <button id="win-menu-btn" class="secondary-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="overlay">
+      <div class="win-card">
+        <div class="badge">OUT OF MOVES</div>
+        <h2>Game Over</h2>
+        <p>You ran out of movement steps before calibrating all hydro-sensors.</p>
+        <div class="win-actions">
+          <button id="gameover-retry-btn" class="primary-btn">Restart Level</button>
+          <button id="gameover-menu-btn" class="secondary-btn">Main Menu</button>
         </div>
       </div>
     </div>
