@@ -10,6 +10,7 @@
   const winDesc = document.getElementById('win-desc');
   const winNextBtn = document.getElementById('win-next-btn');
   const levelLabel = document.getElementById('level-label');
+  const movesLabel = document.getElementById('moves-label');
   const levelTitle = document.getElementById('level-title');
   const physicsHint = document.getElementById('physics-hint');
   const physicsInfo = document.getElementById('physics-info');
@@ -108,6 +109,8 @@
   let levelWon = false;
   let animTime = 0;
   let lastTime = 0;
+  let moveSteps = 0;
+  let lastPlayerTile = { x: 0, y: 3 };
 
   // Player character (smooth WASD / Arrow movement)
   const player = {
@@ -142,6 +145,12 @@
     if (grid[3][0]) {
       player.y = OFFSET_Y + 1.5 * CELL;
     }
+    moveSteps = 0;
+    lastPlayerTile = {
+      x: Math.floor((player.x - OFFSET_X) / CELL),
+      y: Math.floor((player.y - OFFSET_Y) / CELL)
+    };
+    if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
 
     recomputeWaves();
     renderPalette();
@@ -281,14 +290,18 @@
 
     if (sensorCount > 0 && allSatisfied && !levelWon && gameStarted) {
       levelWon = true;
+      const refunded = moveSteps;
+      moveSteps = 0;
+      if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
+
       setTimeout(() => {
         if (currentLevelIdx === LEVELS.length - 1) {
           winTitle.textContent = 'All Levels Calibrated!';
-          winDesc.textContent = 'You mastered constructive and destructive wave interference in the Hydra Interferometer.';
+          winDesc.textContent = `Exact match! ${refunded} movement steps refunded. You mastered wave interference in the Hydra Interferometer.`;
           winNextBtn.textContent = 'Play Again';
         } else {
           winTitle.textContent = 'Level Complete!';
-          winDesc.textContent = 'All hydro-sensors are resonating at target amplitude.';
+          winDesc.textContent = `Exact match! ${refunded} movement steps refunded. All hydro-sensors are resonating at target amplitude.`;
           winNextBtn.textContent = 'Next Level';
         }
         winModal.classList.add('active');
@@ -425,6 +438,14 @@
     }
     if (!collidesWithObstacle(player.x, player.y + vy, player.radius)) {
       player.y += vy;
+    }
+
+    const gx = Math.floor((player.x - OFFSET_X) / CELL);
+    const gy = Math.floor((player.y - OFFSET_Y) / CELL);
+    if (gx !== lastPlayerTile.x || gy !== lastPlayerTile.y) {
+      lastPlayerTile = { x: gx, y: gy };
+      moveSteps++;
+      if (movesLabel) movesLabel.textContent = `Moves: ${moveSteps}`;
     }
   }
 
