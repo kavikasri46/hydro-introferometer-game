@@ -67,11 +67,11 @@
         { x: 4, y: 0, type: 'emitter', dir: 1, phase: 1 },
         { x: 8, y: 1, type: 'sensor', mode: 'constructive' },
         { x: 10, y: 3, type: 'sensor', mode: 'destructive' },
-        // Canal walls forming multiple braided water channels
+        // Canal walls & floodgate locks forming multiple braided water channels
         { x: 2, y: 1, type: 'wall' },
-        { x: 2, y: 2, type: 'wall' },
+        { x: 2, y: 2, type: 'floodgate' },
         { x: 2, y: 4, type: 'wall' },
-        { x: 6, y: 2, type: 'wall' },
+        { x: 6, y: 2, type: 'floodgate' },
         { x: 6, y: 4, type: 'wall' },
         { x: 6, y: 5, type: 'wall' }
       ]
@@ -247,7 +247,7 @@
 
       if (!target) {
         queue.push({ x: nx, y: ny, dir: ray.dir, phase: ray.phase });
-      } else if (target.type === 'wall' || target.type === 'emitter') {
+      } else if (target.type === 'wall' || target.type === 'floodgate' || target.type === 'emitter') {
         // Absorbed
       } else if (target.type === 'sensor') {
         const s = sensorStates.get(`${nx},${ny}`);
@@ -616,6 +616,27 @@
           ctx.moveTo(-22, 0);
           ctx.lineTo(22, 0);
           ctx.stroke();
+        } else if (c.type === 'floodgate') {
+          // Stylized floodgate lock obstacle
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-26, -26, 52, 52);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-24, -24, 48, 48);
+
+          // Gate bars & lock emblem
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          for (let barY = -12; barY <= 12; barY += 12) {
+            ctx.beginPath();
+            ctx.moveTo(-20, barY);
+            ctx.lineTo(20, barY);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
         } else if (c.type === 'emitter') {
           ctx.fillStyle = '#0ea5e9';
           ctx.beginPath();
