@@ -12,6 +12,7 @@
   const levelLabel = document.getElementById('level-label');
   const levelTitle = document.getElementById('level-title');
   const physicsHint = document.getElementById('physics-hint');
+  const physicsInfo = document.getElementById('physics-info');
   const paletteEl = document.getElementById('palette');
   const resetBtn = document.getElementById('reset-btn');
   const prevLevelBtn = document.getElementById('prev-level-btn');
@@ -236,12 +237,14 @@
     // Evaluate sensors
     let allSatisfied = true;
     let sensorCount = 0;
+    let hasDestructive = false;
 
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const cell = grid[y][x];
         if (cell && cell.type === 'sensor') {
           sensorCount++;
+          if (cell.mode === 'destructive') hasDestructive = true;
           const s = sensorStates.get(`${x},${y}`);
           const count0 = s.phases.filter(p => p === 0).length;
           const count1 = s.phases.filter(p => p === 1).length;
@@ -255,6 +258,20 @@
           }
           if (!s.active) allSatisfied = false;
         }
+      }
+    }
+
+    if (physicsInfo) {
+      if (hasDestructive) {
+        physicsInfo.innerHTML =
+          '<strong>Wave Cancellation:</strong><br />' +
+          '1. Split the wave with a <strong>Beam Splitter</strong>.<br />' +
+          '2. Shift one path by 180° using a <strong>Phase Shifter (π)</strong>.<br />' +
+          '3. Recombine both paths at the <strong>Violet Null Sensor (0)</strong> to cancel ripples!';
+      } else {
+        physicsInfo.innerHTML =
+          '<strong>Constructive:</strong> Waves in phase (0° + 0°) amplify.<br />' +
+          '<strong>Destructive:</strong> Waves out of phase (0° + 180°) cancel out!';
       }
     }
 
@@ -608,6 +625,15 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(c.mode === 'constructive' ? '+' : '0', 0, 1);
+
+          if (c.mode === 'destructive' && active) {
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 25, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
 
         ctx.restore();
