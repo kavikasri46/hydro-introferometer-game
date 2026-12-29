@@ -55,13 +55,21 @@
       ]
     },
     {
-      title: 'Split & Conquer',
-      hint: 'Use a Beam Splitter to divide the hydro-wave and power both sensors.',
-      inventory: { mirror: 2, splitter: 1, shifter: 0 },
+      title: 'Braided Delta Channels',
+      hint: 'Use two Beam Splitters to route waves through multiple braided aqueduct channels and power all three Gold Sensors.',
+      inventory: { mirror: 2, splitter: 2, shifter: 0 },
       fixed: [
-        { x: 1, y: 3, type: 'emitter', dir: 0 },
-        { x: 5, y: 1, type: 'sensor', mode: 'constructive' },
-        { x: 9, y: 3, type: 'sensor', mode: 'constructive' }
+        { x: 0, y: 3, type: 'emitter', dir: 0 },
+        { x: 4, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 8, y: 1, type: 'sensor', mode: 'constructive' },
+        { x: 10, y: 3, type: 'sensor', mode: 'constructive' },
+        // Canal walls forming multiple braided water channels
+        { x: 2, y: 1, type: 'wall' },
+        { x: 2, y: 2, type: 'wall' },
+        { x: 2, y: 4, type: 'wall' },
+        { x: 6, y: 2, type: 'wall' },
+        { x: 6, y: 4, type: 'wall' },
+        { x: 6, y: 5, type: 'wall' }
       ]
     },
     {
